@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product Life Check v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1116;--panel:#161b22;--panel2:#1d242d;--line:#2b3440;--ink:#e8edf3;--mute:#9aa6b4;--acc:#4c9bff;--ok:#3ecf8e;--warn:#f2b84b;--bad:#ff6b6b;--band:rgba(62,207,142,.13)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:15.5px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(3.5vw,16px)}
+h1,h2,h3{font-weight:700;letter-spacing:-.015em;line-height:1.15;margin:0}
+.mute{color:var(--mute)}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit;color:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:linear-gradient(#131820,#0e1116);border-bottom:1px solid var(--line);padding:20px 0 0}
+.hd{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:flex-start}
+.brand{display:flex;gap:14px;align-items:center}
+.mark{width:42px;height:42px;border-radius:10px;background:var(--acc);display:grid;place-items:center;flex:none}
+.top h1{font-size:clamp(24px,3vw,30px)}
+.top p{margin:3px 0 0;font-size:14px;color:var(--mute);max-width:64ch}
+.who{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.sel{min-height:42px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);color:var(--ink);font-size:15px}
+.iuo{margin-top:14px;border:1px solid #6b5520;background:#2a2312;color:#f6dfa6;border-radius:8px;padding:9px 14px;font-size:13.5px}
+.iuo b{color:#ffd66e}
+.navrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 20px;margin-top:10px}
+.tabs{display:flex;gap:4px}
+.tab{border:0;background:none;padding:12px 16px;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.tab .n{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--panel2);font-size:12px;color:var(--mute)}
+.demo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;padding-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 13px;min-height:36px;cursor:pointer;font-size:13.5px;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#06111f;font-weight:600}
+</style>
+<header class="top">
+ <div class="wrap">
+  <div class="hd">
+   <div class="brand"><div class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#06111f" stroke-width="2.2" stroke-linecap="round"><path d="M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg></div>
+    <div><h1>Product Life Check</h1><p>See how a product's storage environment held up across WFS stations and locations, in one report.</p><p style="margin-top:8px"><span class="tag n" style="background:#132033;color:#a9cdff">Data source: easymap · preview with sample data</span></p></div></div>
+   <label class="who" for="role">Signed in to Monitoring as<select class="sel" id="role"><option value="all">WFS quality lead · all stations</option><option value="jfk">WFS JFK station user · JFK only</option></select></label>
+  </div>
+  <div class="iuo" role="note"><b>For reference use only.</b> This check is not a validated system. Do not use it on its own for product release or disposition decisions; a full validation is needed before any GxP use.</div>
+  <div class="navrow">
+   <div class="tabs" role="tablist"><button class="tab" role="tab" id="tCheck" aria-selected="true">New Check</button><button class="tab" role="tab" id="tLib" aria-selected="false">Report Library<span class="n" id="libn">0</span></button></div>
+  </div>
+ </div>
+</header>
+
+<style>
+main{padding:24px 0 40px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.steps button{width:100%;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;min-height:54px;display:flex;gap:10px;align-items:center;font-weight:600;color:var(--mute)}
+.steps .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font-size:12.5px}
+.steps button[aria-current=step]{border-color:var(--acc);color:var(--ink);background:#132033}
+.steps button[aria-current=step] .n{background:var(--acc);border-color:var(--acc);color:#06111f}
+.steps button.done .n{border-color:var(--ok);color:var(--ok)}
+.steps button:disabled{cursor:not-allowed;opacity:.45}
+@media(max-width:640px){.steps .t{display:none}.steps button{justify-content:center}}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.card h2{font-size:20px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.f{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.inp{min-height:42px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);font-size:15px;width:100%}
+.inp:disabled{opacity:.4}
+input[type=datetime-local].inp{color-scheme:dark}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+.btn{min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#06111f;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:20px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.tag.ok{background:rgba(62,207,142,.15);color:var(--ok)}.tag.warn{background:rgba(242,184,75,.16);color:var(--warn)}.tag.bad{background:rgba(255,107,107,.15);color:var(--bad)}.tag.n{background:var(--panel2);color:var(--mute)}
+</style>
+<main class="wrap">
+<div id="vCheck">
+ <ol class="steps" id="steps"></ol>
+
+<style>
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin:18px 0 12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.ctrl .lab{font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:3px;background:var(--panel)}
+.seg button{border:0;background:none;padding:8px 16px;border-radius:7px;font-weight:600;color:var(--mute);cursor:pointer;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#06111f}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.sub{font-size:15px;font-weight:700;margin:18px 0 8px;color:var(--ink)}
+#durseg{flex-wrap:wrap}
+.crows{display:grid;gap:0;margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.crow{display:grid;grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.1fr) 80px;gap:10px;align-items:end;padding:10px 14px;border-top:1px solid var(--line)}
+.crow:first-child{border-top:0}
+.crow .nm{font-weight:600;align-self:center}
+.crow .nm small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+.crow .ord{align-self:center}
+.crow .dur{align-self:center}
+.crow .msg{padding-left:38px}
+@media(max-width:760px){.crow{grid-template-columns:28px minmax(0,1fr) minmax(0,1fr)}.crow .nm{grid-column:2/-1}.crow .f{grid-column:auto}.crow .dur{grid-column:1/-1;text-align:left}}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 10px}
+.tools .inp{flex:1 1 220px;max-width:340px}
+.all{display:flex;gap:9px;align-items:center;font-weight:600;cursor:pointer;min-height:40px;padding-right:6px}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--acc);flex:none;cursor:pointer}
+.sites{display:grid;gap:14px}
+.site{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.sh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:center;padding:8px 14px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.sh label{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer;min-height:38px}
+.sh .r{font-size:13px;color:var(--mute)}
+.lh{display:flex;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--mute);background:#12171e}
+.lh label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:32px}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) 34px 90px;gap:8px 12px;align-items:center;padding:9px 14px;border-top:1px solid var(--line)}
+.lr.ind{padding-left:40px}
+.ck{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:40px;font-weight:600}
+.ck small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+.lr.off .ck{color:var(--mute)}
+.ord{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12.5px;background:var(--acc);color:#06111f}
+.dur{text-align:right;font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.edit{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.15fr);gap:10px;padding:2px 0 4px 29px}
+@media(max-width:760px){.edit{grid-template-columns:repeat(2,minmax(0,1fr));padding-left:0}}
+@media(max-width:440px){.edit{grid-template-columns:minmax(0,1fr)}}
+.edit .f{font-size:12px}
+.lr.lock{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(154,166,180,.05) 8px 9px)}
+.lr.bad{background:rgba(255,107,107,.06)}
+.msg{grid-column:1/-1;font-size:13px;font-weight:600;padding-left:29px}
+.msg.e{color:var(--bad)}.msg.w{color:var(--warn)}
+.bar{position:sticky;bottom:10px;z-index:3;margin-top:18px;background:#132033;border:1px solid #284b78;border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.bar .sm{font-size:14px}
+.bar .sm b{font-weight:700}
+.bar .sm .w{color:var(--warn)}
+</style>
+<section class="panel" id="p0">
+ <div class="card">
+  <h2>Where Was the Product Stored?</h2>
+  <div class="grid2">
+   <label class="f" for="ref">Product reference (AWB, lot or shipment ID)<input class="inp" id="ref" autocomplete="off"></label>
+   <label class="f" for="desc">Description (optional)<input class="inp" id="desc" autocomplete="off"></label>
+  </div>
+  <h3 class="sub">1. Accounts and locations</h3>
+  <div class="tools"><label class="all" for="all"><input type="checkbox" id="all">Select all</label><input class="inp" id="q" type="search" placeholder="Filter stations or locations" aria-label="Filter"><button class="chip" id="onlysel" aria-pressed="false">Selected only</button><button class="chip" id="clear">Clear all</button></div>
+  <div class="sites" id="sites"></div>
+  <h3 class="sub" style="margin-top:22px">2. Duration</h3>
+  <div class="seg" id="durseg" role="group" aria-label="Duration"><button data-dur="1d">Day</button><button data-dur="7d">Week</button><button data-dur="30d">Month</button><button data-dur="90d">Quarter</button><button data-dur="custom">Custom</button></div>
+  <p class="hint" id="durhint" style="margin:8px 0 0"></p>
+  <div id="cust"></div>
+  <div id="g1" style="margin-top:16px"></div>
+ </div>
+ <div class="bar"><div class="sm" id="sum"></div><button class="btn" data-go="1" id="run">Next: acceptance criteria</button></div>
+</section>
+
+<section class="panel" id="p1">
+ <div class="grid2">
+  <div class="card">
+   <h2>Product Specification</h2>
+   <div class="f" style="margin-bottom:12px">Parameter<div class="seg" id="par" style="flex-wrap:wrap"><button data-par="temp" aria-pressed="true">Temperature</button><button data-par="rh" aria-pressed="false">Humidity</button><button data-par="co2" aria-pressed="false">CO₂</button><button data-par="dp" aria-pressed="false">Differential pressure</button></div></div>
+   <label class="f" for="prof">Profile<select class="inp" id="prof"></select></label>
+   <div class="grid3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;align-items:end">
+    <label class="f" for="lo"><span>Low limit (<span class="un">°C</span>)</span><input class="inp" id="lo" type="number" step="0.1"></label>
+    <label class="f" for="hi"><span>High limit (<span class="un">°C</span>)</span><input class="inp" id="hi" type="number" step="0.1"></label>
+    <label class="f mko" for="mk">MKT limit (°C, optional)<input class="inp" id="mk" type="number" step="0.1"></label>
+    <label class="f" for="ms">Max single excursion (min)<input class="inp" id="ms" type="number" min="0" step="5"></label>
+    <label class="f" for="mc">Max cumulative (min)<input class="inp" id="mc" type="number" min="0" step="5"></label>
+    <label class="f mko" for="ea">Activation energy (kJ/mol)<input class="inp" id="ea" type="number" min="1" step="0.001"></label>
+   </div>
+   <p class="hint" style="margin:12px 0 0">Criteria are locked into the report once it is saved.</p>
+  </div>
+  <div class="card">
+   <h2>Overview Settings</h2>
+   <label class="f" for="rtz">Show times in<select class="inp" id="rtz"></select></label>
+   <p class="hint">Each item's times were entered in its own time zone. Everything is converted to one timeline, and every time shown carries its zone.</p>
+   <h3 style="font-size:15px;margin:18px 0 8px">What Happens Next</h3>
+   <ol class="mute" style="margin:0;padding-left:20px;font-size:14px"><li>Readings for each selected item and time window are pulled from easymap.</li><li>Every <span id="parlow">temperature</span> reading is checked against this specification.</li><li>You get one lifecycle overview across the accounts, ready to save to the report library.</li></ol>
+  </div>
+ </div>
+ <div class="nav"><button class="btn ghost" data-go="0">Back: locations</button><button class="btn" data-go="2" id="pullbtn">Pull Data</button></div>
+</section>
+
+<style>
+.pull{max-width:720px;margin:10px auto 30px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px}
+.pull h2{font-size:22px;margin-bottom:4px}
+.pull ol{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:9px}
+.pull li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14.5px}
+.pull li i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line)}
+.pull li.run i{border-color:var(--acc);border-top-color:transparent;animation:spin .8s linear infinite}
+.pull li.done i{background:var(--ok);border-color:var(--ok)}
+.pull li span:last-child{color:var(--mute);font-size:13px;white-space:nowrap}
+.meter{height:5px;background:var(--bg);border-radius:3px;margin-top:16px;overflow:hidden}
+.meter b{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px}
+@media(max-width:860px){.vrow{grid-template-columns:minmax(0,1fr)}}
+.verdict{border-radius:12px;padding:20px;border:1px solid;display:grid;align-content:start;gap:6px}
+.verdict .k{font-size:13px;color:var(--mute)}
+.verdict .v{font-size:clamp(26px,3.2vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.verdict p{margin:0;font-size:14px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.figs div{background:var(--panel);padding:13px 15px}
+.figs b{display:block;font-size:22px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs span{font-size:12.5px;color:var(--mute)}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs b{font-size:19px}}
+.blk{margin-top:22px}
+.blk>h3{font-size:17px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.blk>h3 small{font-size:13px;font-weight:500;color:var(--mute)}
+.gantt{display:grid;gap:6px}
+.gr{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:12px;align-items:center;font-size:13px}
+.gr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr .nm i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:0}
+.gr .tr{position:relative;height:24px;background:var(--bg);border:1px solid var(--line);border-radius:5px}
+.gr .tr b{position:absolute;top:3px;bottom:3px;border-radius:3px;min-width:3px;opacity:.9}
+.gr .tr b.x{outline:2px solid var(--bad);outline-offset:1px}
+.gr .tr b.w{outline:2px solid var(--warn);outline-offset:1px}
+.gax{position:relative;height:18px;font-size:11.5px;color:var(--mute)}
+.gax span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.gax span:first-child{transform:none}.gax span:last-child{transform:translateX(-100%)}
+@media(max-width:600px){.gr{grid-template-columns:minmax(0,1fr)}.gax{margin-left:0!important}}
+.fig{position:relative;height:330px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:11.5px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.t{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tw{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 6px}
+details.more{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 16px}
+details.more summary{cursor:pointer;font-weight:700;padding:14px 0;min-height:44px}
+details.more .blk:first-of-type{margin-top:4px}
+.note{margin-top:20px;padding:11px 14px;border-left:3px solid var(--warn);background:var(--panel);border-radius:0 8px 8px 0;font-size:13.5px}
+@media(max-width:600px){table{font-size:12.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right;white-space:normal}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:600;text-align:left}.stack td:empty{display:none}}
+</style>
+<section class="panel" id="p2">
+ <div class="pull" id="pull" hidden></div>
+ <div id="res">
+  <div class="vrow"><div class="verdict" id="verdict"></div><div class="figs" id="figs"></div></div>
+  <div class="blk"><h3>Lifecycle <small id="lsub"></small></h3><div id="g2"></div></div>
+  <div class="blk"><h3><span id="ctitle">Profile</span><small id="csub"></small></h3><div class="fig" id="fig"><svg id="svg" role="img" aria-label="Temperature across the product's life"></svg></div></div>
+  <div id="exc"></div>
+  <details class="more"><summary>Full Statistics: Per Item, Per Position and Transfers</summary><div id="full"></div></details>
+  <p class="note"><b>For reference use only.</b> Values are ambient conditions where the product was stored, not measurements of the product itself. This check is not validated; confirm any decision through your validated quality process.</p>
+  <div class="nav"><span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" data-go="0">Edit locations</button><button class="btn ghost" data-go="1">Edit criteria</button></span><span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="pdf2">Export PDF</button><button class="btn" data-go="3">Next: report</button></span></div>
+ </div>
+</section>
+
+<style>
+#paper{display:grid;gap:24px;max-width:920px;margin:0 auto}
+#paper.pdfmode{width:1040px;max-width:none}
+#paper.pdfmode .scroll{overflow:visible}
+#paper.pdfmode td,#paper.pdfmode th{white-space:nowrap;padding:6px 7px}
+#paper.pdfmode table{font-size:11.5px}
+#paper.pdfmode .tw{padding:2px}
+#paper.pdfmode .sheet{box-shadow:none}
+.sheet{--bg:#ffffff;--panel:#ffffff;--panel2:#f3f5f8;--line:#dde2e8;--ink:#121820;--mute:#5d6875;--band:rgba(30,140,90,.12);--ok:#16794a;--warn:#9a5d00;--bad:#c22f25;background:#fff;color:var(--ink);border-radius:6px;padding:clamp(18px,4vw,40px);display:grid;gap:20px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.sheet svg text{stroke:#fff}
+.rh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 20px;border-bottom:3px solid #121820;padding-bottom:14px}
+.rh h2{font-size:clamp(22px,3vw,28px);margin-bottom:5px}
+.rh .meta{font-size:13.5px;color:var(--mute)}
+.rh .meta b{color:var(--ink)}
+.stamp{display:inline-block;border:2px solid #c22f25;color:#c22f25;font-weight:800;font-size:12.5px;padding:4px 10px;border-radius:6px;transform:rotate(-1.5deg);white-space:nowrap;align-self:flex-start}
+.rs{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.rs>h3{display:flex;gap:10px;align-items:center;font-size:16px;padding:9px 14px;background:#f3f5f8;border-bottom:1px solid var(--line)}
+.rs>h3 span{width:24px;height:24px;border-radius:50%;background:#121820;color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.rb{padding:14px}
+.sheet .verdict{border-left-width:6px;border-radius:0 8px 8px 0;background:#f3f5f8;border-top:0;border-right:0;border-bottom:0}
+.sheet .figs div{background:#fff}
+.sheet .fig{height:290px;background:#fff}
+.sheet .gr .tr{background:#f3f5f8}
+.sheet table{font-size:12.5px}
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:0}
+@media(max-width:600px){.spec{grid-template-columns:minmax(0,1fr)}}
+.spec div{display:grid;grid-template-columns:10.5em minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.spec dt{color:var(--mute)}.spec dd{margin:0;font-weight:600}
+.rng{display:grid;gap:9px}
+.rg{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;font-size:13px}
+.rg .tr{position:relative;height:20px;background:#f3f5f8;border-radius:4px}
+.rg .tr i{position:absolute;top:0;bottom:0}
+.rg .bd{background:var(--band);border-left:1.5px dashed var(--ok);border-right:1.5px dashed var(--ok)}
+.rg .br{top:5px!important;bottom:5px!important;background:#121820;border-radius:5px}
+.rg .br.x{background:#c22f25}
+.rg .mn{width:4px;margin-left:-2px;background:#f2b84b;border:1px solid #121820;top:1px!important;bottom:1px!important}
+.rg .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rax{position:relative;height:16px;font-size:11.5px;color:var(--mute)}
+.rax span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+@media(max-width:600px){.rg{grid-template-columns:minmax(0,1fr) 7em}.rg .tr{grid-column:1/-1;grid-row:2}}
+.sign{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:600px){.sign{grid-template-columns:minmax(0,1fr)}}
+.sign div{border-bottom:1.5px solid #121820;padding-top:32px;font-size:12.5px;color:var(--mute)}
+.rf{display:flex;justify-content:space-between;gap:12px;font-size:11.5px;color:var(--mute);border-top:1px solid var(--line);padding-top:9px}
+.audit{font-size:12px;font-family:ui-monospace,Menlo,monospace;background:#f3f5f8;padding:10px;border-radius:6px;overflow-wrap:anywhere}
+.saved{margin-top:14px;padding:12px 14px;border:1px solid #1f6b47;background:rgba(62,207,142,.08);border-radius:10px;font-size:14px}
+</style>
+<section class="panel" id="p3">
+ <div class="nav" style="margin:0 0 18px"><button class="btn ghost" data-go="2">Back: overview</button><span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="copy">Copy summary</button><button class="btn ghost" id="pdf">Export PDF</button><button class="btn" id="save">Save to report library</button></span></div>
+ <div id="savedmsg" aria-live="polite"></div>
+ <div id="paper"></div>
+ <div class="nav"><span></span><button class="btn ghost" id="restart">Start a new check</button></div>
+</section>
+</div>
+
+<style>
+.libh{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+.libh h2{font-size:22px}
+.libh p{margin:4px 0 0;font-size:14px;color:var(--mute);max-width:70ch}
+.lib td .btn{min-height:34px;padding:5px 12px;font-size:13px}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+</style>
+<div id="vLib" hidden>
+ <div class="libh"><div><h2>Report Library</h2><p id="libsrc">Saved reports are kept here so the customer can open them any time, instead of receiving them by email.</p></div><input class="inp" id="lq" type="search" placeholder="Search reports" aria-label="Search reports" style="max-width:300px"></div>
+ <div class="tw scroll"><table class="stack lib"><thead><tr><th>Report</th><th>Product</th><th>Result</th><th>Items</th><th>Period</th><th>Saved</th><th></th></tr></thead><tbody id="libb"></tbody></table></div>
+</div>
+<p class="hint" style="margin-top:28px">Preview with sample data. In live use, readings, logger details and calibration records are pulled from easymap for the stations and locations on your account.</p>
+</main>
+
+<script>
+{
+const MIN=60000,STEP=10,H=60*MIN,DAY=1440*MIN;
+const ACC={JFK:{name:'WFS JFK',tz:'America/New_York'},BOS:{name:'WFS BOS',tz:'America/New_York'},PHL:{name:'WFS PHL',tz:'America/New_York'},MIA:{name:'WFS MIA',tz:'America/New_York'},ORD:{name:'WFS ORD',tz:'America/Chicago'},DFW:{name:'WFS DFW',tz:'America/Chicago'},LAX:{name:'WFS LAX',tz:'America/Los_Angeles'},SFO:{name:'WFS SFO',tz:'America/Los_Angeles'}};
+const LOCS=[{id:'jfk-c',acc:'JFK',name:'Building 76 · Pharma cooler'},{id:'jfk-r',acc:'JFK',name:'Building 76 · CRT room'},{id:'bos-c',acc:'BOS',name:'Pharma cooler'},{id:'phl-c',acc:'PHL',name:'Pharma cooler'},{id:'phl-r',acc:'PHL',name:'CRT room'},{id:'mia-c',acc:'MIA',name:'Pharma cooler'},{id:'mia-r',acc:'MIA',name:'CRT room'},{id:'ord-c1',acc:'ORD',name:'Pharma cooler 1'},{id:'ord-c2',acc:'ORD',name:'Pharma cooler 2'},{id:'dfw-t',acc:'DFW',name:'Cold trailer'},{id:'dfw-r',acc:'DFW',name:'CRT room'},{id:'lax-c',acc:'LAX',name:'Air France · Pharma cooler'},{id:'lax-r',acc:'LAX',name:'CRT room'},{id:'sfo-c',acc:'SFO',name:'Cargo · Pharma cooler'}];
+const PROFS=[
+ {id:'jfk-a',loc:'jfk-c',name:'Pharma cooler',base:4.6,lg:[['L-JFK-01','Front low','2027-06-14'],['L-JFK-02','Back high','2027-06-14']]},
+ {id:'jfk-crt',loc:'jfk-r',name:'CRT room',base:19.6,lg:[['L-JFK-05','Centre','2027-03-02']]},
+ {id:'bos-a',loc:'bos-c',name:'Pharma cooler',base:4.8,lg:[['L-BOS-01','Front','2027-05-11'],['L-BOS-02','Back','2027-05-11']]},
+ {id:'phl-a',loc:'phl-c',name:'Pharma cooler',base:5.2,lg:[['L-PHL-01','Centre','2027-02-20']]},
+ {id:'phl-crt',loc:'phl-r',name:'CRT room',base:20.1,lg:[['L-PHL-04','Centre','2027-07-08']]},
+ {id:'mia-a',loc:'mia-c',name:'Pharma cooler',base:5.4,lg:[['L-MIA-01','Door side','2027-04-02'],['L-MIA-02','Back wall','2027-04-02']]},
+ {id:'mia-crt',loc:'mia-r',name:'CRT room',base:22.3,lg:[['L-MIA-05','Centre','2027-04-02']]},
+ {id:'ord-1',loc:'ord-c1',name:'Pharma cooler 1',base:5.1,lg:[['L-ORD-11','Door side','2027-01-10'],['L-ORD-12','Back wall','2027-08-21']]},
+ {id:'ord-2',loc:'ord-c2',name:'Pharma cooler 2',base:4.9,lg:[['L-ORD-14','Centre','2027-08-21']]},
+ {id:'dfw-a',loc:'dfw-t',name:'Cold trailer',base:4.3,lg:[['L-DFW-01','Front high','2027-03-15'],['L-DFW-02','Rear low','2027-03-15']]},
+ {id:'dfw-crt',loc:'dfw-r',name:'CRT room',base:21.4,lg:[['L-DFW-06','Centre','2027-06-01']]},
+ {id:'lax-p',loc:'lax-c',name:'Pharma cooler',base:4.4,lg:[['L-LAX-21','Front high','2027-04-30'],['L-LAX-22','Back low','2027-04-30']]},
+ {id:'lax-crt',loc:'lax-r',name:'CRT room',base:21.1,lg:[['L-LAX-25','Centre','2026-11-28']]},
+ {id:'sfo-a',loc:'sfo-c',name:'Pharma cooler',base:4.7,lg:[['L-SFO-01','Centre','2027-09-30']]}];
+const SPECP={temp:{ref:{n:'Refrigerated',lo:2,hi:8,mk:8},cool:{n:'Cool',lo:8,hi:15,mk:15},crt:{n:'Controlled room',lo:15,hi:25,mk:25},frz:{n:'Frozen',lo:-25,hi:-15,mk:null},ult:{n:'Ultra-low frozen',lo:-80,hi:-60,mk:null}},
+ rh:{std:{n:'General storage',lo:30,hi:65},hum:{n:'Humidity-controlled',lo:40,hi:60},dry:{n:'Dry storage',lo:20,hi:45}},
+ co2:{iaq:{n:'Indoor air quality',lo:0,hi:1000},str:{n:'Strict',lo:0,hi:800}},
+ dp:{pos:{n:'Positive pressure',lo:5,hi:20},cas:{n:'Cleanroom cascade',lo:10,hi:15},neg:{n:'Negative pressure',lo:-20,hi:-5}}};
+const SPECD={temp:{prof:'ref',lo:2,hi:8,mk:8,ms:30,mc:60},rh:{prof:'std',lo:30,hi:65,mk:null,ms:30,mc:60},co2:{prof:'iaq',lo:0,hi:1000,mk:null,ms:30,mc:60},dp:{prof:'pos',lo:5,hi:20,mk:null,ms:30,mc:60}};
+const TZS=[['America/New_York','US Eastern'],['America/Chicago','US Central'],['America/Denver','US Mountain'],['America/Los_Angeles','US Pacific'],['UTC','UTC'],['Etc/GMT-1','UTC+1 (fixed)'],['Etc/GMT-2','UTC+2 (fixed)'],['Europe/Copenhagen','Central Europe']];
+const WINS=[['custom','Custom'],['1d','Last day'],['7d','Last week'],['30d','Last month'],['90d','Last quarter']];
+const WMS={'1d':DAY,'7d':7*DAY,'30d':30*DAY,'90d':90*DAY};
+const PAL=['#4c9bff','#b38cff','#ff9f5a','#2ec4b6','#e3c34d','#ff7aa8','#8fb3d9','#9be15d'];
+const S={step:0,view:'check',role:'all',sc:'spike',mode:'loc',dur:'custom',par:'temp',specs:JSON.parse(JSON.stringify(SPECD)),ref:'AWB 020-4821 3377',desc:'Insulin pens, 4 pallets',prof:'ref',lo:2,hi:8,mk:8,ms:30,mc:60,ea:83.144,rtz:'America/New_York',q:'',only:false,
+ sel:{loc:{'jfk-c':{on:true,tz:'America/New_York',in:'2026-12-01T08:10',out:'2026-12-02T14:30'},'ord-c1':{on:true,tz:'America/Chicago',in:'2026-12-02T21:20',out:'2026-12-04T06:00'},'lax-c':{on:true,tz:'America/Los_Angeles',in:'2026-12-04T11:45',out:'2026-12-05T09:30'}},prof:{}},
+ units:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const p2=n=>String(n).padStart(2,'0');
+const FMT={};
+const parts=(ms,tz)=>{const f=FMT[tz]||(FMT[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}));const o={};f.formatToParts(new Date(ms)).forEach(p=>{if(p.type!=='literal')o[p.type]=+p.value});if(o.hour===24)o.hour=0;return o};
+const off=(ms,tz)=>{const p=parts(ms,tz);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000};
+const pz=(s,tz)=>{if(!s||!s.includes('T'))return null;const[d,t]=s.split('T');const[y,m,dd]=d.split('-').map(Number);const[h,mi]=t.split(':').map(Number);if([y,m,dd,h,mi].some(isNaN))return null;const g=Date.UTC(y,m-1,dd,h,mi);let u=g-off(g,tz);const o2=off(u,tz);if(g-o2!==u)u=g-o2;return u};
+const isoIn=(ms,tz)=>{const p=parts(ms,tz);return `${p.year}-${p2(p.month)}-${p2(p.day)}T${p2(p.hour)}:${p2(p.minute)}`};
+const AB={};const abbr=(tz,ms=Date.now())=>{const k=tz+Math.floor(ms/(30*DAY));if(AB[k])return AB[k];let v=tz;try{v=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'short'}).formatToParts(new Date(ms)).find(p=>p.type==='timeZoneName').value}catch(e){}return AB[k]=v};
+const tzName=tz=>(TZS.find(t=>t[0]===tz)||[tz,tz])[1];
+const fdt=ms=>{const p=parts(ms,S.rtz);return `${MON[p.month-1]} ${p.day}, ${p2(p.hour)}:${p2(p.minute)} ${abbr(S.rtz,ms)}`};
+const fday=ms=>{const p=parts(ms,S.rtz);return `${MON[p.month-1]} ${p.day}`};
+const fdur=m=>{m=Math.round(m);const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return [d?d+' d':'',h?h+' h':'',(!d&&mi)?mi+' min':''].filter(Boolean).join(' ')||'0 min'};
+const f1=v=>(Math.round(v*10)/10).toFixed(1).replace('-','−');
+const f2=v=>(Math.round(v*100)/100).toFixed(2);
+const PAR={temp:{n:'Temperature',u:'°C',ax:'°',dec:1,sdd:2},rh:{n:'Humidity',u:'%RH',ax:'%',dec:1,sdd:2},co2:{n:'CO₂',u:'ppm',ax:'',dec:0,sdd:0},dp:{n:'Differential pressure',u:'Pa',ax:'',dec:1,sdd:2}};
+const PP=()=>PAR[S.par],U=()=>PP().u,MK=()=>S.par==='temp';
+const fn=v=>{const d=PP().dec;return (Math.round(v*10**d)/10**d).toFixed(d).replace('-','−')};
+const fv=v=>`${fn(v)} ${U()}`;
+const fsd=v=>{const d=PP().sdd;return `${(Math.round(v*10**d)/10**d).toFixed(d)} ${U()}`};
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),f=x/e;return (f<1.5?1:f<3?2:f<7?5:10)*e};
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const allowed=acc=>S.role==='all'||acc==='JFK';
+const stat=v=>{const n=v.length;let s=0,mn=Infinity,mx=-Infinity;for(const x of v){s+=x;if(x<mn)mn=x;if(x>mx)mx=x}const mean=s/n;let q=0;for(const x of v)q+=(x-mean)**2;return {n,mean,min:mn,max:mx,sd:Math.sqrt(q/Math.max(1,n-1))}};
+const mktOf=v=>{const k=S.ea*1000/8.314462618;let s=0;for(const x of v)s+=Math.exp(-k/(x+273.15));return k/(-Math.log(s/v.length))-273.15};
+const out=v=>v<S.lo||v>S.hi;
+const locOf=id=>LOCS.find(l=>l.id===id),profOf=id=>PROFS.find(p=>p.id===id);
+
+/* units: the things the user can select in the current mode */
+function unitDefs(mode){
+ if(mode==='loc')return LOCS.map(l=>{const ps=PROFS.filter(p=>p.loc===l.id);return {key:l.id,acc:l.acc,loc:l,label:`${l.acc} · ${l.name}`,short:l.name,meta:ps.flatMap(p=>p.lg.map(g=>`${g[1]} (${g[0]})`)).join(', '),loggers:ps.flatMap(p=>p.lg.map(g=>({id:g[0],pos:`${p.name} · ${g[1]}`,cal:g[2],base:p.base,prof:p.id})))}});
+ return PROFS.map(p=>{const l=locOf(p.loc);return {key:p.id,acc:l.acc,loc:l,label:`${l.acc} · ${l.name} · ${p.name}`,short:p.name,meta:p.lg.map(g=>`${g[1]} (${g[0]})`).join(', '),loggers:p.lg.map(g=>({id:g[0],pos:g[1],cal:g[2],base:p.base,prof:p.id}))}})}
+const SEL=()=>S.sel[S.mode];
+const tzOf=(key,acc)=>SEL()[key]?.tz||ACC[acc].tz;
+const presetEnd=()=>Math.floor(Date.now()/(STEP*MIN))*STEP*MIN;
+function derive(){const defs=unitDefs(S.mode),sel=SEL(),pre=WMS[S.dur],end=presetEnd();
+ S.units=defs.filter(d=>sel[d.key]?.on).map(d=>{const tz=tzOf(d.key,d.acc);if(pre){const a=end-pre;return {...d,tz,in:isoIn(a,tz),out:isoIn(end,tz),a,b:end}}
+  return {...d,tz,in:sel[d.key].in,out:sel[d.key].out,a:pz(sel[d.key].in,tz),b:pz(sel[d.key].out,tz)}}).sort((x,y)=>(x.a??9e15)-(y.a??9e15)||x.label.localeCompare(y.label))}
+function validate(){
+ derive();const E={},W={};if(!S.units.length)return {E,W,n:1,first:'Select at least one item.'};
+ let n=0;let maxEnd=-Infinity,maxU=null;
+ S.units.forEach(u=>{const e=[],w=[];
+  if(!allowed(u.acc))e.push(`No access to ${ACC[u.acc].name} for this user. Item refused and the attempt logged.`);
+  if(u.a==null||u.b==null)e.push('Enter both in and out times.');else if(u.b<=u.a)e.push('Out time must be after in time.');else if(S.dur==='custom'&&u.b>Date.now()+H)w.push('Out time is in the future; only data up to now exists.');
+  if(S.dur==='custom'&&u.a!=null&&u.b!=null&&u.b>u.a){if(maxU&&u.a<maxEnd)w.push(`Overlaps ${maxU.label}. The windows are shown side by side.`);if(u.b>maxEnd){maxEnd=u.b;maxU=u}}
+  E[u.key]=e;W[u.key]=w;n+=e.length});
+ return {E,W,n}}
+
+/* easymap readings (sample data in preview) */
+function readings(u){
+ const res=[];const now=Date.now();const b=Math.min(u.b,now);
+ u.loggers.forEach((g,k)=>{let s=hash(g.id+u.in)%2147483646+1;const r=()=>(s=s*16807%2147483647)/2147483647;
+  const t0=Math.ceil(u.a/(STEP*MIN))*STEP*MIN,sp=Math.round((u.a+Math.min(16*H,(b-u.a)/2))/(STEP*MIN))*STEP*MIN,first=g.prof==='ord-1'&&g.id==='L-ORD-11',pts=[];
+  const cold=g.base<10,par=S.par;
+  for(let t=t0;t<=b;t+=STEP*MIN){const sn=Math.sin(t/DAY*2*Math.PI),nz=r()-.5,sp1=first&&S.sc==='spike'&&t>=sp&&t<sp+20*MIN,fl=g.prof==='ord-1'&&S.sc==='fail'&&t>=sp&&t<sp+90*MIN,x=(t-sp)/(90*MIN);let v;
+   if(par==='temp'){v=g.base+(k%2)*0.3+0.45*sn+nz*.5;if(sp1)v=9.1+r()*.4;if(fl)v=8.4+3.2*Math.sin(x*Math.PI)+r()*.3-(first?0:.4)}
+   else if(par==='rh'){v=(cold?52:42)+(k%2)*1.5-4*sn+nz*3;if(sp1)v=74+r()*3;if(fl)v=68+12*Math.sin(x*Math.PI)+r()*2}
+   else if(par==='co2'){v=(cold?520:640)+(k%2)*20+140*Math.max(0,sn)+nz*50;if(sp1)v=1120+r()*60;if(fl)v=1050+420*Math.sin(x*Math.PI)+r()*40}
+   else{v=(cold?12:9)+(k%2)*0.6+0.8*sn+nz*1.2;if(sp1)v=1.4+r()*1.5;if(fl)v=4.2-3.6*Math.sin(x*Math.PI)+r()*.6}
+   pts.push(t,v)}
+  res.push({...g,pts})});
+ return res}
+
+function compute(){
+ derive();const all=[],exc=[],pos=[];
+ const units=S.units.map((u,i)=>{const lg=readings(u),vals=[];
+  lg.forEach(g=>{const v=[];let run=null,nx=0;const P=g.pts,N=P.length/2;
+   for(let j=0;j<N;j++){const t=P[2*j],x=P[2*j+1];v.push(x);const o=out(x);
+    if(o){const ty=x>S.hi?'High':'Low';if(run&&run.ty!==ty){run.dur=(run.e-run.s)/MIN+STEP;exc.push(run);nx++;run=null}
+     if(!run)run={u:i,label:u.label,lg:g.id,pos:g.pos,ty,s:t,e:t,pk:x};run.e=t;if(ty==='High'?x>run.pk:x<run.pk)run.pk=x}
+    if((!o||j===N-1)&&run){run.dur=(run.e-run.s)/MIN+STEP;exc.push(run);nx++;run=null}}
+   vals.push(...v);pos.push({u:i,label:u.label,id:g.id,pos:g.pos,cal:g.cal,...stat(v),mkt:mktOf(v),tout:v.filter(out).length*STEP,nx})});
+  all.push(...vals);const st=stat(vals);
+  return {...u,i,col:PAL[i%PAL.length],lg,...st,pin:vals.filter(x=>!out(x)).length/vals.length*100,mkt:mktOf(vals),nexc:0}});
+ exc.forEach(e=>units[e.u].nexc++);
+ const gaps=[];let maxEnd=units[0].b,from=units[0],overlap=false;
+ for(let i=1;i<units.length;i++){const u=units[i];if(u.a>maxEnd)gaps.push({from,to:u,a:maxEnd,b:u.a,m:(u.a-maxEnd)/MIN});else if(u.a<maxEnd)overlap=true;if(u.b>maxEnd){maxEnd=u.b;from=u}}
+ const t0=units[0].a,t1=Math.max(...units.map(u=>u.b)),life=(t1-t0)/MIN,unmon=gaps.reduce((s,g)=>s+g.m,0);
+ const iv=exc.map(e=>[e.s,e.e+STEP*MIN]).sort((x,y)=>x[0]-y[0]);let cum=0,cs=null,ce=null;iv.forEach(([x,y])=>{if(cs===null||x>ce){if(cs!==null)cum+=ce-cs;cs=x;ce=y}else ce=Math.max(ce,y)});if(cs!==null)cum+=ce-cs;cum/=MIN;
+ const longest=exc.reduce((m,e)=>Math.max(m,e.dur),0),ov=stat(all),mkt=mktOf(all);
+ const why=[];let verdict='ok';
+ if(exc.length){verdict='warn';if(longest>S.ms)why.push(`the longest excursion (${fdur(longest)}) is over the ${fdur(S.ms)} single limit`);if(cum>S.mc)why.push(`cumulative excursion time (${fdur(cum)}) is over the ${fdur(S.mc)} limit`)}
+ if(MK()&&S.mk!=null&&mkt>S.mk)why.push(`MKT ${fv(mkt)} is above the ${fv(S.mk)} limit`);
+ if(why.length)verdict='bad';
+ return {units,gaps,exc,pos,t0,t1,life,unmon,longest,cum,verdict,why,overlap,pin:all.filter(x=>!out(x)).length/all.length*100,mkt,ov}}
+
+const VT={ok:'Within specification',warn:'Excursion within tolerance',bad:'Outside specification'};
+const VC={ok:'var(--ok)',warn:'var(--warn)',bad:'var(--bad)'};
+const vtext=c=>c.verdict==='ok'?`Every reading stayed inside ${fn(S.lo)} to ${fv(S.hi)}${MK()&&S.mk!=null?' and MKT is within its limit':''}.`:c.verdict==='warn'?'Readings left the range, but within the allowed single and cumulative durations.':'Not met: '+c.why.join('; ')+'.';
+
+function gantt(el,units,c){
+ const ok=units.filter(u=>u.a!=null&&u.b!=null&&u.b>u.a);if(!ok.length){el.innerHTML='';return}
+ const t0=Math.min(...ok.map(u=>u.a)),t1=Math.max(...ok.map(u=>u.b)),sp=t1-t0||1,P=t=>((t-t0)/sp*100).toFixed(3);
+ const ticks=[0,.25,.5,.75,1].map(f=>t0+f*sp);
+ el.innerHTML=`<div class="gantt">${ok.map((u,i)=>{const col=u.col||PAL[i%PAL.length],cl=c&&u.nexc?(c.verdict==='bad'?' x':' w'):'';
+  return `<div class="gr"><span class="nm" title="${esc(u.label)}"><i style="background:${col}"></i>${esc(u.label)}</span><div class="tr" title="${esc(u.label)}: ${fdt(u.a)} to ${fdt(u.b)}"><b class="${cl}" style="left:${P(u.a)}%;width:${(P(u.b)-P(u.a)).toFixed(3)}%;background:${col}"></b></div></div>`}).join('')}
+  <div class="gr"><span></span><div class="gax">${ticks.map((t,k)=>`<span style="left:${k*25}%">${sp<2*DAY?fdt(t):fday(t)}</span>`).join('')}</div></div></div>`}
+
+function steps(){
+ const v=validate().n===0,names=['Locations','Criteria','Overview','Report'];
+ $('steps').innerHTML=names.map((n,i)=>`<li><button data-go="${i}" class="${i<S.step?'done':''}" ${i===S.step?'aria-current="step"':''} ${i>=1&&!v?'disabled':''}><span class="n">${i<S.step?'✓':i+1}</span><span class="t">${n}</span></button></li>`).join('');
+ document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('on',i===S.step));
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode))}
+
+const tzOpts=sel=>TZS.map(([v,n])=>`<option value="${v}" ${v===sel?'selected':''}>${n} (${abbr(v)})</option>`).join('');
+const winOpts=sel=>WINS.map(([v,n])=>`<option value="${v}" ${v===sel?'selected':''}>${n}</option>`).join('');
+function rowHTML(d,V,ord,ok){
+ const v=SEL()[d.key]||{},on=!!v.on,e=V.E[d.key]||[];
+ return `<div class="lr ${on?'':'off'} ${ok?'':'lock'} ${on&&e.length&&!ok?'bad':''}"><label class="ck"><input type="checkbox" data-key="${d.key}" ${on?'checked':''} ${!ok&&!on?'disabled':''}><span>${esc(d.short)}${ok?'':' <span class="tag bad">No access</span>'}<small>${esc(d.meta)}</small></span></label>
+ ${on&&ord&&S.dur==='custom'?`<span class="ord">${ord}</span>`:'<span></span>'}<span class="dur">${on?'<span class="tag n">Selected</span>':''}</span>
+ ${on&&!ok?`<div class="msg e">${e.map(esc).join('<br>')}</div>`:''}</div>`}
+function custUI(V){
+ const DN={'1d':'day','7d':'week','30d':'month','90d':'quarter'};
+ document.querySelectorAll('[data-dur]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dur===S.dur));
+ if(S.dur!=='custom'){$('durhint').textContent=`Every selected location shows the last ${DN[S.dur]}, ending now (${fdt(presetEnd())}).`;$('cust').innerHTML='';return}
+ $('durhint').textContent='Enter when the product went in and came out of each location. Each location keeps its own time zone, and stops are put in order by time.';
+ if(!S.units.length){$('cust').innerHTML='<p class="hint" style="margin:10px 0 0">Select at least one location above.</p>';return}
+ $('cust').innerHTML=`<div class="crows">${S.units.map((u,i)=>{const v=SEL()[u.key],z=abbr(u.tz),e=(V.E[u.key]||[]).filter(x=>!x.startsWith('No access')),w=V.W[u.key]||[];
+  return `<div class="crow"><span class="ord">${i+1}</span><span class="nm">${esc(u.label)}<small>${esc(ACC[u.acc].name)}</small></span>
+  <label class="f" for="z-${u.key}">Time zone<select class="inp" id="z-${u.key}" data-key="${u.key}" data-k="tz">${tzOpts(u.tz)}</select></label>
+  <label class="f" for="i-${u.key}">In (${z})<input class="inp" type="datetime-local" id="i-${u.key}" data-key="${u.key}" data-k="in" value="${v.in||''}"></label>
+  <label class="f" for="o-${u.key}">Out (${z})<input class="inp" type="datetime-local" id="o-${u.key}" data-key="${u.key}" data-k="out" value="${v.out||''}"></label>
+  <span class="dur">${u.a!=null&&u.b!=null&&u.b>u.a?fdur((u.b-u.a)/MIN):''}</span>
+  ${e.length?`<div class="msg e" style="grid-column:1/-1">${e.map(esc).join('<br>')}</div>`:''}${!e.length&&w.length?`<div class="msg w" style="grid-column:1/-1">${w.map(esc).join('<br>')}</div>`:''}</div>`}).join('')}</div>`}
+function visibleDefs(){const q=S.q.trim().toLowerCase();return unitDefs(S.mode).filter(d=>(!q||(ACC[d.acc].name+' '+d.label+' '+d.meta).toLowerCase().includes(q))&&(!S.only||SEL()[d.key]?.on))}
+function stopsUI(){
+ const V=validate(),om={};S.units.forEach((u,i)=>om[u.key]=i+1);
+ const vis=visibleDefs();
+ $('sites').innerHTML=Object.keys(ACC).map(k=>{const ds=vis.filter(d=>d.acc===k);if(!ds.length)return'';const ok=allowed(k),n=ds.filter(d=>SEL()[d.key]?.on).length,lg=ds.reduce((s,d)=>s+d.loggers.length,0);
+  let body='';
+  if(S.mode==='loc')body=ds.map(d=>rowHTML(d,V,om[d.key],ok)).join('');
+  else LOCS.filter(l=>l.acc===k).forEach(l=>{const ls=ds.filter(d=>d.loc.id===l.id);if(!ls.length)return;const nl=ls.filter(d=>SEL()[d.key]?.on).length;
+   body+=`<div class="lh"><label><input type="checkbox" data-grp="${ls.map(d=>d.key).join(',')}" ${nl===ls.length?'checked':''} ${!ok?'disabled':''} data-ind="${nl>0&&nl<ls.length?1:0}">${esc(l.name)}</label><span>${ls.length} profile${ls.length>1?'s':''}</span></div>`+ls.map(d=>rowHTML(d,V,om[d.key],ok)).join('')});
+  return `<div class="site"><div class="sh"><label><input type="checkbox" data-grp="${ds.map(d=>d.key).join(',')}" ${n===ds.length?'checked':''} ${!ok?'disabled':''} data-ind="${n>0&&n<ds.length?1:0}">${ACC[k].name}${ok?'':' <span class="tag bad">No access</span>'}</label><span class="r">${ds.length} location${ds.length>1?'s':''} · ${lg} logger${lg>1?'s':''}${n?` · ${n} selected`:''}</span></div>${body}</div>`}).join('')||'<p class="mute">Nothing matches the filter.</p>';
+ document.querySelectorAll('[data-ind="1"]').forEach(c=>c.indeterminate=true);
+ const acc=vis.filter(d=>allowed(d.acc)),na=acc.filter(d=>SEL()[d.key]?.on).length;$('all').checked=acc.length&&na===acc.length;$('all').indeterminate=na>0&&na<acc.length;
+ custUI(V);gantt($('g1'),S.units,null);
+ const nw=Object.values(V.W).flat().length;let sm;
+ if(!S.units.length)sm='Nothing selected yet.';
+ else if(V.n)sm=`<b>${S.units.length} selected</b> · <span class="w">${V.n} issue${V.n>1?'s':''} to fix</span>`;
+ else{const t0=Math.min(...S.units.map(u=>u.a)),t1=Math.max(...S.units.map(u=>u.b)),ns=new Set(S.units.map(u=>u.acc)).size;
+  sm=`<b>${S.units.length} location${S.units.length>1?'s':''}</b> across <b>${ns} station${ns>1?'s':''}</b> · ${S.dur==='custom'?fdur((t1-t0)/MIN)+' covered':'last '+({'1d':'day','7d':'week','30d':'month','90d':'quarter'})[S.dur]}${nw?` · <span class="w">${nw} warning${nw>1?'s':''}</span>`:''}`}
+ $('sum').innerHTML=sm;$('run').disabled=V.n>0;$('onlysel').setAttribute('aria-pressed',S.only);steps()}
+
+function turnOn(d){const sel=SEL(),v=sel[d.key];if(v&&v.in){v.on=true;return}
+ const tz=ACC[d.acc].tz,ends=Object.entries(sel).filter(([,x])=>x.on&&x.out).map(([k,x])=>{const dd=unitDefs(S.mode).find(u=>u.key===k);return dd?pz(x.out,x.tz||ACC[dd.acc].tz):null}).filter(Boolean);
+ const a=ends.length?Math.max(...ends)+4*H:pz('2026-12-01T08:00',tz);sel[d.key]={on:true,tz,in:isoIn(a,tz),out:isoIn(a+20*H,tz)}}
+
+/* chart */
+function chart(svg){
+ if(!svg||!C)return;const W=svg.clientWidth,Hh=svg.clientHeight;if(!W)return;
+ const pd=Math.max(.5,(S.hi-S.lo)*.12),ml=50,mr=16,mt=12,mb=28,t0=C.t0,t1=C.t1,lo=Math.min(S.lo-pd,C.ov.min)-pd*.3,hi=Math.max(S.hi+pd,C.ov.max)+pd*.3;
+ const X=t=>ml+(t-t0)/(t1-t0)*(W-ml-mr),Y=v=>mt+(hi-v)/(hi-lo)*(Hh-mt-mb),id=svg.id;
+ let h=`<defs><pattern id="hz-${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="7" fill="var(--mute)" opacity=".35"/></pattern></defs>`;
+ h+=`<rect x="${ml}" y="${Y(S.hi)}" width="${W-ml-mr}" height="${Y(S.lo)-Y(S.hi)}" fill="var(--band)"/>`;
+ C.gaps.forEach(g=>h+=`<rect x="${X(g.a)}" y="${mt}" width="${Math.max(1,X(g.b)-X(g.a))}" height="${Hh-mt-mb}" fill="url(#hz-${id})"/>`);
+ const rg=hi-lo,st=nice(rg/6);for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)h+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-8}" y="${Y(v)+4}" text-anchor="end">${String(+v.toFixed(6)).replace('-','−')}${PP().ax}</text>`;
+ [S.lo,S.hi].forEach(v=>h+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ok)" stroke-dasharray="4 4"/>`);
+ const nt=W<520?3:5,sp=t1-t0;for(let k=0;k<nt;k++){const t=t0+sp*(k+.5)/nt,x=X(t);h+=`<line x1="${x}" x2="${x}" y1="${mt}" y2="${Hh-mb}" stroke="var(--line)" opacity=".6"/><text x="${x}" y="${Hh-9}" text-anchor="middle">${sp<2*DAY?fdt(t).replace(/^\w+ \d+, /,''):fday(t)}</text>`}
+ const maxPts=Math.max(300,Math.floor(W*1.5));let dots='';let nd=0;let tot=0;C.units.forEach(u=>u.lg.forEach(g=>{for(let i=1;i<g.pts.length;i+=2)if(out(g.pts[i]))tot++}));if(tot>600)nd=1e9;
+ C.units.forEach(u=>u.lg.forEach((g,j)=>{const P=g.pts,N=P.length/2,k=Math.max(1,Math.ceil(N/maxPts));let d='';
+  for(let i=0;i<N;i+=k){let mi=i,ma=i;for(let q=i;q<Math.min(N,i+k);q++){if(P[2*q+1]<P[2*mi+1])mi=q;if(P[2*q+1]>P[2*ma+1])ma=q}
+   const a=Math.min(mi,ma),b=Math.max(mi,ma);d+=(d?'L':'M')+X(P[2*a]).toFixed(1)+' '+Y(P[2*a+1]).toFixed(1);if(b!==a)d+='L'+X(P[2*b]).toFixed(1)+' '+Y(P[2*b+1]).toFixed(1)}
+  h+=`<path d="${d}" fill="none" stroke="${u.col}" stroke-width="${j?1:1.4}" opacity="${j?.55:.95}"/>`;
+  for(let i=0;i<N&&nd<1500;i++){const x=P[2*i+1];if(out(x)){dots+=`<circle cx="${X(P[2*i]).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="3" fill="var(--bad)"/>`;nd++}}}));
+ const cs=getComputedStyle(svg),V=n=>cs.getPropertyValue(n).trim();
+ svg.innerHTML=(h+dots).replace(/var\((--[\w-]+)\)/g,(m,n)=>V(n)||m).replace(/<text /g,`<text font-family="Inter, Arial, sans-serif" font-size="11.5" fill="${V('--mute')}" `)}
+function draw(){if(!C)return;if(S.step===2)chart($('svg'));if(S.step===3)chart($('svg2'))}
+const ro=new ResizeObserver(draw);ro.observe($('fig'));ro.observe($('paper'));
+
+let C=null;
+const calTag=cal=>{const d=Date.parse(cal+'T00:00:00Z'),days=Math.round((d-Date.now())/DAY),dt=new Date(d),s=`${MON[dt.getUTCMonth()]} ${dt.getUTCDate()}, ${dt.getUTCFullYear()}`;return days<0?`${s} <span class="tag bad">Overdue</span>`:days<45?`${s} <span class="tag warn">${days} days</span>`:s};
+const uTag=u=>!u.nexc?'<span class="tag ok">In range</span>':`<span class="tag ${C.verdict==='bad'?'bad':'warn'}">${u.nexc} excursion${u.nexc>1?'s':''}</span>`;
+const figs=()=>{const ns=new Set(C.units.map(u=>u.acc)).size;return [[fdur(C.life),'Period covered'],[`${C.units.length}`,`${S.mode==='loc'?'Locations':'Profiles'} in ${ns} account${ns>1?'s':''}`],[fv(C.ov.mean),'Average '+PP().n.toLowerCase().replace('co₂','CO₂')],[fsd(C.ov.sd),'Standard deviation'],MK()?[fv(C.mkt),S.mk!=null?`MKT (limit ${fv(S.mk)})`:'MKT']:[fv(C.ov.max),'Highest reading'],[f1(C.pin)+'%','Readings within range'],[C.exc.length?`${C.exc.length} · ${fdur(C.cum)}`:'None','Excursions · total time'],[C.overlap?'Overlap':fdur(C.unmon),C.overlap?'Windows overlap':'Unmonitored transfers']]};
+const excTable=()=>C.exc.length?`<div class="tw scroll"><table class="stack"><thead><tr><th>Item</th><th>Position</th><th>Type</th><th>Start</th><th>End</th><th class="n">Duration</th><th class="n">Peak</th><th>Tolerance</th></tr></thead><tbody>${C.exc.slice(0,200).map(e=>`<tr><td>${e.u+1} · ${esc(e.label)}</td><td>${esc(e.pos)} (${e.lg})</td><td>${e.ty}</td><td class="t">${fdt(e.s)}</td><td class="t">${fdt(e.e+STEP*MIN)}</td><td class="n">${fdur(e.dur)}</td><td class="n">${fv(e.pk)}</td><td>${e.dur<=S.ms?'<span class="tag warn">Within single limit</span>':'<span class="tag bad">Over single limit</span>'}</td></tr>`).join('')}</tbody></table></div><p class="hint" style="margin:8px 0 0">Cumulative ${fdur(C.cum)} (time any position was out of range) against an allowed ${fdur(S.mc)}.</p>`:'';
+const unitTable=()=>`<div class="tw scroll"><table class="stack"><thead><tr><th>#</th><th>Item</th><th>In</th><th>Out</th><th class="n">Readings</th><th class="n">Min</th><th class="n">Mean</th><th class="n">Max</th><th class="n">Std. dev.</th>${MK()?'<th class="n">MKT</th>':''}<th class="n">In range</th><th>Status</th></tr></thead><tbody>${C.units.map(u=>`<tr><td>${u.i+1}</td><td>${esc(u.label)}</td><td class="t">${fdt(u.a)}</td><td class="t">${fdt(u.b)}</td><td class="n">${u.n}</td><td class="n">${fv(u.min)}</td><td class="n">${fv(u.mean)}</td><td class="n">${fv(u.max)}</td><td class="n">${fsd(u.sd)}</td>${MK()?`<td class="n">${fv(u.mkt)}</td>`:''}<td class="n">${f1(u.pin)}%</td><td>${uTag(u)}</td></tr>`).join('')}<tr><td></td><td><b>Whole life</b></td><td class="t">${fdt(C.t0)}</td><td class="t">${fdt(C.t1)}</td><td class="n"><b>${C.ov.n}</b></td><td class="n"><b>${fv(C.ov.min)}</b></td><td class="n"><b>${fv(C.ov.mean)}</b></td><td class="n"><b>${fv(C.ov.max)}</b></td><td class="n"><b>${fsd(C.ov.sd)}</b></td>${MK()?`<td class="n"><b>${fv(C.mkt)}</b></td>`:''}<td class="n"><b>${f1(C.pin)}%</b></td><td></td></tr></tbody></table></div>`;
+const posTable=()=>`<div class="tw scroll"><table class="stack"><thead><tr><th>Item</th><th>Position</th><th>Logger</th><th class="n">Min</th><th class="n">Mean</th><th class="n">Max</th><th class="n">Std. dev.</th>${MK()?'<th class="n">MKT</th>':''}<th class="n">Out of range</th><th>Calibration due</th></tr></thead><tbody>${C.pos.map(g=>`<tr><td>${g.u+1} · ${esc(g.label)}</td><td>${esc(g.pos)}</td><td>${g.id}</td><td class="n">${fv(g.min)}</td><td class="n">${fv(g.mean)}</td><td class="n">${fv(g.max)}</td><td class="n">${fsd(g.sd)}</td>${MK()?`<td class="n">${fv(g.mkt)}</td>`:''}<td class="n">${g.tout?fdur(g.tout):'—'}</td><td class="t">${calTag(g.cal)}</td></tr>`).join('')}</tbody></table></div>`;
+const gapTable=()=>C.gaps.length?`<div class="tw scroll"><table class="stack"><thead><tr><th>From</th><th>To</th><th>Left</th><th>Arrived</th><th class="n">Duration</th></tr></thead><tbody>${C.gaps.map(g=>`<tr><td>${esc(g.from.label)}</td><td>${esc(g.to.label)}</td><td class="t">${fdt(g.a)}</td><td class="t">${fdt(g.b)}</td><td class="n">${fdur(g.m)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="mute">${C.overlap?'The selected windows overlap, so there are no transfer gaps.':'The items run back to back with no unmonitored time.'}</p>`;
+
+function result(){
+ if(!C)C=compute();const vc=VC[C.verdict];
+ $('verdict').style.borderColor=vc;$('verdict').style.background=`color-mix(in srgb,${vc} 9%,var(--panel))`;
+ $('verdict').innerHTML=`<span class="k">${esc(S.ref||'Unnamed product')} · ${fn(S.lo)} to ${fv(S.hi)}${MK()&&S.mk!=null?` · MKT ≤ ${fv(S.mk)}`:''}</span><span class="v" style="color:${vc}">${VT[C.verdict]}</span><p>${esc(vtext(C))}</p>`;
+ $('figs').innerHTML=figs().map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+ $('lsub').textContent=`${fdt(C.t0)} to ${fdt(C.t1)}${C.overlap?' · windows overlap':''}`;
+ gantt($('g2'),C.units,C);
+ $('ctitle').textContent=C.exc.length?`${C.exc.length} Excursion${C.exc.length>1?'s':''} at ${[...new Set(C.exc.map(e=>e.label))].join(', ')}`:'Every Item Stayed Inside the Range';
+ $('csub').textContent=`Shaded band: ${fn(S.lo)} to ${fv(S.hi)} · hatched: unmonitored`;
+ $('exc').innerHTML=C.exc.length?`<div class="blk"><h3>Excursions</h3>${excTable()}</div>`:'';
+ $('full').innerHTML=`<p class="hint" style="margin:0 0 4px">Times shown in ${tzName(S.rtz)}. Standard deviation is the sample standard deviation; MKT uses ${S.ea} kJ/mol.</p><div class="blk"><h3>Per Item</h3>${unitTable()}</div><div class="blk"><h3>Per Position</h3>${posTable()}</div><div class="blk" style="margin-bottom:16px"><h3>Unmonitored Transfers</h3>${gapTable()}</div>`;
+ requestAnimationFrame(draw)}
+
+function repId(){return 'PLC-'+hash(JSON.stringify([S.ref,S.mode,SEL(),S.lo,S.hi,S.mk,S.ms,S.mc,S.ea,S.sc,S.savedAt||''])).toString(36).toUpperCase().slice(0,6)}
+function exportUI(){
+ if(!C)C=compute();const id=S.repId||repId(),when=S.savedAt||Date.now(),who=S.savedBy||$('role').selectedOptions[0].textContent;
+ const head=`<header class="rh"><div><h2>Product Life Compliance Report</h2><div class="meta"><b>${esc(S.ref||'Unnamed product')}</b>${S.desc?' · '+esc(S.desc):''}<br>Report ${id} · ${S.savedAt?'saved':'generated'} ${fdt(when)} by ${esc(who)}</div></div><span class="stamp">FOR REFERENCE USE ONLY</span></header>`;
+ const foot=n=>`<footer class="rf"><span>Report ${id} · ${esc(S.ref||'')}</span><span>Page ${n} of 2</span></footer>`;
+ const sec=(n,t,b)=>`<section class="rs"><h3><span>${n}</span>${t}</h3><div class="rb">${b}</div></section>`;
+ const vc=VC[C.verdict];
+const pd=Math.max(.5,(S.hi-S.lo)*.12),lo=Math.min(S.lo-pd,C.ov.min),hi=Math.max(S.hi+pd,C.ov.max),P=v=>((v-lo)/(hi-lo)*100).toFixed(2);
+ const rng=C.units.map(u=>`<div class="rg"><span><b>${u.i+1}</b> ${esc(u.label)}</span><div class="tr"><i class="bd" style="left:${P(S.lo)}%;width:${P(S.hi)-P(S.lo)}%"></i><i class="br${u.nexc?' x':''}" style="left:${P(u.min)}%;width:${Math.max(.6,P(u.max)-P(u.min))}%"></i><i class="mn" style="left:${P(u.mean)}%"></i></div><span class="v">${fn(u.min)} to ${fv(u.max)}</span></div>`).join('');
+ const p1=`<article class="sheet">${head}
+ ${sec(1,'Summary',`<div class="vrow"><div class="verdict" style="border-color:${vc}"><span class="v" style="color:${vc};font-size:24px">${VT[C.verdict]}</span><p>${esc(vtext(C))}</p></div><div class="figs">${figs().map(f=>`<div><b style="font-size:18px">${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div></div>`)}
+ ${sec(2,'Product and Specification',`<dl class="spec"><div><dt>Product reference</dt><dd>${esc(S.ref||'—')}</dd></div><div><dt>Description</dt><dd>${esc(S.desc||'—')}</dd></div><div><dt>Parameter</dt><dd>${PP().n}</dd></div><div><dt>Acceptable range</dt><dd>${fn(S.lo)} to ${fv(S.hi)}</dd></div>${MK()?`<div><dt>MKT limit</dt><dd>${S.mk!=null?fv(S.mk):'Not set'}</dd></div>`:''}<div><dt>Max single excursion</dt><dd>${fdur(S.ms)}</dd></div><div><dt>Max cumulative</dt><dd>${fdur(S.mc)}</dd></div>${MK()?`<div><dt>Activation energy</dt><dd>${S.ea} kJ/mol</dd></div>`:''}<div><dt>Duration</dt><dd>${S.dur==='custom'?'Custom in and out times':'Last '+({'1d':'day','7d':'week','30d':'month','90d':'quarter'})[S.dur]}</dd></div></dl>`)}
+ ${sec(3,'Product Lifecycle',`<div id="g3"></div><div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>#</th><th>Item</th><th>In</th><th>Out</th><th class="n">Duration</th><th>Status</th></tr></thead><tbody>${C.units.map(u=>{const g=C.gaps.find(x=>x.to===u);return (g?`<tr><td></td><td class="mute">Transfer, unmonitored</td><td></td><td></td><td class="n mute">${fdur(g.m)}</td><td></td></tr>`:'')+`<tr><td>${u.i+1}</td><td>${esc(u.label)}</td><td class="t">${fdt(u.a)}</td><td class="t">${fdt(u.b)}</td><td class="n">${fdur((u.b-u.a)/MIN)}</td><td>${uTag(u)}</td></tr>`}).join('')}</tbody></table></div>`)}
+ ${foot(1)}</article>`;
+ const p2=`<article class="sheet">${head}
+ ${sec(4,PP().n+' Profile',`<div class="fig"><svg id="svg2" role="img" aria-label="Readings across the product's life"></svg></div><p class="hint" style="margin:8px 0 0">Coloured lines match the lifecycle items. Red dots: readings outside ${fn(S.lo)} to ${fv(S.hi)}. Hatched: unmonitored transfer.</p>`)}
+ ${sec(5,'Statistics by Item',`<div class="rng">${rng}<div class="rg"><span></span><div class="rax">${[S.lo,S.hi].map(v=>`<span style="left:${P(v)}%">${fv(v)}</span>`).join('')}</div><span></span></div></div><p class="hint" style="margin:6px 0 12px">Bar: lowest to highest reading. Yellow mark: mean. Shaded band: specification.</p>${unitTable()}`)}
+ ${sec(6,'Excursions',C.exc.length?excTable():'<p style="margin:0">No reading left the specification.</p>')}
+ ${sec(7,'Monitoring Positions and Calibration',posTable())}
+ ${sec(8,'Notes and Sign-off',`<p style="margin:0 0 12px;font-size:13.5px"><b>For reference use only.</b> Values are ambient conditions where the product was stored, not measurements of the product itself. This report comes from a tool that has not been validated and must not be used on its own for product release or disposition; a full validation is required before GxP use. Times between items are unmonitored. All times in ${tzName(S.rtz)}.</p><div class="sign"><div>Prepared by</div><div>Reviewed by</div><div>Date</div></div><div class="audit" style="margin-top:14px">audit · ${isoIn(when,'UTC').replace('T',' ')} UTC · report ${id} · ${C.units.length} items · specification locked · source easymap (preview sample data)</div>`)}
+ ${foot(2)}</article>`;
+ $('paper').innerHTML=p1+p2;$('paper').dataset.id=id;gantt($('g3'),C.units,C);requestAnimationFrame(draw)}
+
+let pid=0;
+function pull(){const my=++pid,P=$('pull'),R=$('res');C=compute();R.hidden=true;P.hidden=false;
+ const fast=matchMedia('(prefers-reduced-motion: reduce)').matches,dt=fast?0:Math.max(140,Math.min(420,2400/C.units.length));
+ const na=new Set(C.units.map(u=>u.acc)).size;
+ P.innerHTML=`<h2>Pulling Data</h2><p class="mute" style="margin:0;font-size:14px">${C.units.length} ${S.mode==='loc'?'location':'profile'}${C.units.length>1?'s':''} across ${na} account${na>1?'s':''}. Preview: sample readings stand in for your easymap data.</p><ol>${C.units.map((u,i)=>`<li id="pl${i}"><i></i><span>${esc(u.label)}</span><span>waiting</span></li>`).join('')}<li id="plc"><i></i><span>Checking every reading against the specification</span><span>waiting</span></li></ol><div class="meter"><b id="pm"></b></div>`;
+ const n=C.units.length+1;let k=0;
+ const tick=()=>{if(my!==pid)return;if(k>0){const li=$(k-1<C.units.length?'pl'+(k-1):'plc');li.className='done';li.lastElementChild.textContent=k-1<C.units.length?`${C.units[k-1].n.toLocaleString('en-US')} readings · ${C.units[k-1].lg.length} logger${C.units[k-1].lg.length>1?'s':''}`:`${C.exc.length} excursion${C.exc.length===1?'':'s'} found`}
+  $('pm').style.width=(k/n*100)+'%';
+  if(k<n){const li=$(k<C.units.length?'pl'+k:'plc');li.className='run';li.lastElementChild.textContent='pulling…';k++;setTimeout(tick,dt)}
+  else setTimeout(()=>{if(my!==pid)return;P.hidden=true;R.hidden=false;result()},fast?0:250)};
+ tick()}
+function go(n){if(n>=1&&validate().n)return;pid++;S.step=n;showView('check');steps();$('pull').hidden=true;$('res').hidden=false;$('savedmsg').innerHTML='';
+ if(n===0)stopsUI();if(n===2){if(C)result();else pull()}if(n===3){result();exportUI()}window.scrollTo({top:0})}
+function dirty(){C=null;S.repId=null;S.savedAt=null;S.savedBy=null}
+
+/* report library: shared db when available, this device otherwise */
+/* PDF download: each report block is drawn to an image and laid out on US Letter pages */
+let DL=null;
+const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(new Error('Could not load '+src));document.head.appendChild(sc)});
+async function makePdf(){
+ await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+ await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+ const paper=$('paper');paper.classList.add('pdfmode');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));draw();await new Promise(r=>setTimeout(r,60));
+ try{
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'letter'}),PW=612,PH=792,M=36,CW=PW-2*M,TOP=M,BOT=PH-46;let y=TOP,first=true;
+  for(const sh of paper.querySelectorAll('.sheet')){
+   const blocks=[...sh.querySelectorAll(first?':scope > .rh, :scope > .rs':':scope > .rs')];first=false;
+   for(const el of blocks){
+    const cv=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true});
+    let w=CW,h=cv.height*CW/cv.width;const room=BOT-TOP;if(h>room){w=w*room/h;h=room}
+    if(y+h>BOT){doc.addPage();y=TOP}
+    doc.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',M+(CW-w)/2,y,w,h);y+=h+12}}
+  const n=doc.getNumberOfPages(),id=paper.dataset.id||'';
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(221,226,232);doc.line(M,PH-34,PW-M,PH-34);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(93,104,117);
+   doc.text(`Report ${id} · ${S.ref||''}`.replace(/[^\x20-\x7E]/g,'-'),M,PH-22);doc.text(`Page ${i} of ${n}`,PW-M,PH-22,{align:'right'});
+   doc.setTextColor(194,47,37);doc.setFont('helvetica','bold');doc.text('FOR REFERENCE USE ONLY',PW/2,PH-22,{align:'center'})}
+  doc.setProperties({title:`Product Life Compliance Report ${id}`,subject:S.ref||'',creator:'Product Life Check'});
+  return doc.output('blob')}
+ finally{paper.classList.remove('pdfmode');requestAnimationFrame(draw)}}
+async function downloadPdf(){
+ const b=$('pdf'),msg=t=>$('savedmsg').innerHTML=`<div class="saved">${t}</div>`;b.disabled=true;b.textContent='Preparing PDF…';
+ try{if(!C)exportUI();const blob=await makePdf(),name=(`${$('paper').dataset.id} ${S.ref||'report'}`).replace(/[^A-Za-z0-9 ._-]+/g,' ').replace(/\s+/g,' ').trim()+'.pdf';
+  if(DL){const r=await DL.save({filename:name,data:blob});msg(r.status==='saved'?`PDF saved as <b>${esc(name)}</b>.`:'PDF handed over.')}
+  else if(true){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();msg(`PDF ready: <b>${esc(name)}</b>.`)}
+  else msg('Downloading files isn’t available in this view. Open the page in a browser on a computer to download the PDF.')}
+ catch(e){const c=e&&e.code;msg(c==='declined'?'Download cancelled.':c==='rate_limited'?'A download prompt is already open. Try again in a moment.':c==='host_unavailable'||c==='unavailable'?'Downloading files isn’t available in this view. Open the page in a browser on a computer to download the PDF.':`The PDF could not be created. ${esc(e&&e.message||'')}`)}
+ b.disabled=false;b.textContent='Export PDF'}
+
+let DB=null,US=null,LIB=[],libMode='local',canEdit=false;const LK='plc-library-v1';
+const loadLocal=()=>{try{LIB=JSON.parse(localStorage.getItem(LK)||'[]')}catch(e){LIB=[]}};
+const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(LIB))}catch(e){}};
+loadLocal();
+async function names(ids){if(!US)return {};try{return await US.profiles(ids)}catch(e){return {}}}
+async function renderLib(){
+ $('libn').textContent=LIB.length;
+ $('libsrc').textContent=libMode==='shared'?'Saved reports are kept here for everyone with access to this page, so the customer can open them any time instead of receiving them by email.':libMode==='loading'?'Loading the shared report library…':'In this preview, saved reports are kept in this browser. In live use they are stored in your account\u2019s report library.';
+ const q=($('lq').value||'').toLowerCase(),rows=LIB.slice().sort((a,b)=>b.created-a.created).filter(r=>!q||(r.id+' '+r.ref+' '+(r.desc||'')+' '+(r.items||[]).join(' ')).toLowerCase().includes(q));
+ const ps=await names([...new Set(rows.map(r=>r.by).filter(Boolean))]);
+ $('libb').innerHTML=rows.length?rows.map(r=>`<tr><td><b>${esc(r.id)}</b></td><td>${esc(r.ref||'—')}<br><span class="mute" style="font-size:12.5px">${esc(r.desc||'')}</span></td><td><span class="tag ${r.verdict==='ok'?'ok':r.verdict==='warn'?'warn':'bad'}">${esc(VT[r.verdict]||'')}</span><br><span class="mute" style="font-size:12.5px">${esc((PAR[r.par||'temp']||PAR.temp).n)}</span></td><td>${esc(String((r.items||[]).length))} ${r.mode==='prof'?'profiles':'locations'}<br><span class="mute" style="font-size:12.5px">${esc((r.items||[]).slice(0,3).join(', '))}${(r.items||[]).length>3?'…':''}</span></td><td class="t">${esc(r.period||'')}</td><td class="t">${fdt(r.created)}<br><span class="mute" style="font-size:12.5px">${esc((ps[r.by]&&ps[r.by].name)||r.byLabel||'Someone')}</span></td><td><button class="btn ghost" data-open="${esc(r.id)}">Open</button> <button class="btn ghost" data-pdf="${esc(r.id)}">Export PDF</button>${canEdit||libMode==='local'?` <button class="btn ghost" data-del="${esc(r.id)}" aria-label="Remove ${esc(r.id)}">Remove</button>`:''}</td></tr>`).join(''):`<tr><td colspan="7" class="empty">${LIB.length?'No reports match the search.':'No saved reports yet. Run a check and choose “Save to report library”.'}</td></tr>`}
+
+async function saveReport(){
+ if(!C)C=compute();const now=Date.now();S.savedAt=now;S.savedBy=$('role').selectedOptions[0].textContent;const id=repId();S.repId=id;
+ let by=null;try{if(US)by=await US.id()}catch(e){}
+ const rec={id,created:now,by,byLabel:S.savedBy,ref:S.ref,desc:S.desc,verdict:C.verdict,par:S.par,mode:S.mode,items:C.units.map(u=>u.label),period:`${fday(C.t0)} to ${fday(C.t1)}`,
+  state:{par:S.par,dur:S.dur,mode:S.mode,sel:JSON.parse(JSON.stringify(SEL())),ref:S.ref,desc:S.desc,prof:S.prof,lo:S.lo,hi:S.hi,mk:S.mk,ms:S.ms,mc:S.mc,ea:S.ea,rtz:S.rtz,sc:S.sc,role:S.role,savedBy:S.savedBy},stats:{mean:C.ov.mean,mkt:C.mkt,pin:C.pin,exc:C.exc.length}};
+ $('save').disabled=true;
+ try{if(libMode==='shared'&&DB){await DB.collection('reports').doc(id).set(rec)}else{LIB=LIB.filter(r=>r.id!==id);LIB.push(rec);saveLocal();renderLib()}
+  $('savedmsg').innerHTML=`<div class="saved"><b>Saved as ${esc(id)}.</b> ${libMode==='shared'?'Anyone with access to this page can open it from the Report Library.':'It is kept in this browser.'} <button class="chip" id="golib" style="margin-left:6px">Open the library</button></div>`;exportUI()}
+ catch(e){$('savedmsg').innerHTML=`<div class="saved" style="border-color:var(--bad)">The report could not be saved. ${esc(e&&e.message||'')}</div>`}
+ $('save').disabled=false}
+function openReport(id){const r=LIB.find(x=>x.id===id);if(!r||!r.state)return;const s=r.state;
+ S.par=s.par||'temp';S.dur=s.dur||'custom';Object.assign(S,{mode:s.mode,ref:s.ref,desc:s.desc,prof:s.prof,lo:s.lo,hi:s.hi,mk:s.mk,ms:s.ms,mc:s.mc,ea:s.ea,rtz:s.rtz,sc:s.sc});S.sel[s.mode]=JSON.parse(JSON.stringify(s.sel));
+ C=null;S.repId=r.id;S.savedAt=r.created;S.savedBy=s.savedBy||r.byLabel;fill0();
+ if(validate().n){go(0);return}go(3)}
+function showView(v){S.view=v;$('vCheck').hidden=v!=='check';$('vLib').hidden=v!=='lib';$('tCheck').setAttribute('aria-selected',v==='check');$('tLib').setAttribute('aria-selected',v==='lib');if(v==='lib')renderLib()}
+
+/* wiring */
+const profOpts=()=>{$('prof').innerHTML=Object.entries(SPECP[S.par]).map(([k,p])=>`<option value="${k}">${p.n} · ${p.lo===0&&S.par==='co2'?'up to '+fv(p.hi):fn(p.lo)+' to '+fv(p.hi)}</option>`).join('')+'<option value="cus">Custom specification</option>'};
+$('rtz').innerHTML=tzOpts(S.rtz);
+function fill0(){profOpts();document.querySelectorAll('.un').forEach(x=>x.textContent=U());document.querySelectorAll('.mko').forEach(x=>x.style.display=MK()?'':'none');document.querySelectorAll('[data-par]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.par===S.par));$('parlow').textContent=PP().n.toLowerCase().replace('co₂','CO₂');$('ref').value=S.ref;$('desc').value=S.desc;$('prof').value=S.prof;$('lo').value=S.lo;$('hi').value=S.hi;$('mk').value=S.mk??'';$('ms').value=S.ms;$('mc').value=S.mc;$('ea').value=S.ea;$('rtz').value=S.rtz}
+fill0();
+$('ref').addEventListener('input',e=>{S.ref=e.target.value;dirty()});
+$('desc').addEventListener('input',e=>{S.desc=e.target.value;dirty()});
+$('rtz').addEventListener('change',e=>{S.rtz=e.target.value});
+$('prof').addEventListener('change',e=>{S.prof=e.target.value;const p=SPECP[S.par][S.prof];if(p){S.lo=p.lo;S.hi=p.hi;S.mk=p.mk??null;fill0()}dirty()});
+document.querySelectorAll('[data-par]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.par===S.par)return;S.specs[S.par]={prof:S.prof,lo:S.lo,hi:S.hi,mk:S.mk,ms:S.ms,mc:S.mc};S.par=b.dataset.par;Object.assign(S,S.specs[S.par]);fill0();dirty()}));
+['lo','hi','mk','ms','mc','ea'].forEach(k=>$(k).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(k==='mk'&&e.target.value==='')S.mk=null;else if(!isNaN(v))S[k]=v;if(k==='lo'||k==='hi'||k==='mk'){S.prof='cus';$('prof').value='cus'}dirty()}));
+$('sites').addEventListener('change',e=>{const t=e.target,defs=unitDefs(S.mode),sel=SEL();
+ if(t.dataset.grp){t.dataset.grp.split(',').forEach(k=>{const d=defs.find(x=>x.key===k);if(!allowed(d.acc))return;if(t.checked)turnOn(d);else if(sel[k])sel[k].on=false})}
+ else if(t.dataset.key&&t.type==='checkbox'){const d=defs.find(x=>x.key===t.dataset.key);if(t.checked)turnOn(d);else if(sel[d.key])sel[d.key].on=false}
+ dirty();stopsUI()});
+$('cust').addEventListener('change',e=>{const t=e.target;if(!t.dataset.key)return;const v=SEL()[t.dataset.key];v[t.dataset.k]=t.value;dirty();const id=t.id;stopsUI();if(id)$(id)?.focus()});
+document.querySelectorAll('[data-dur]').forEach(b=>b.addEventListener('click',()=>{S.dur=b.dataset.dur;dirty();stopsUI()}));
+$('all').addEventListener('change',e=>{const sel=SEL();visibleDefs().filter(d=>allowed(d.acc)).forEach(d=>{if(e.target.checked)turnOn(d);else if(sel[d.key])sel[d.key].on=false});dirty();stopsUI()});
+$('q').addEventListener('input',e=>{S.q=e.target.value;stopsUI()});
+$('onlysel').addEventListener('click',()=>{S.only=!S.only;stopsUI()});
+$('clear').addEventListener('click',()=>{Object.values(SEL()).forEach(v=>v.on=false);dirty();stopsUI()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!b.disabled){go(+b.dataset.go);return}
+ const o=e.target.closest('[data-open]');if(o){openReport(o.dataset.open);return}
+ const x=e.target.closest('[data-pdf]');if(x){openReport(x.dataset.pdf);if(S.step===3&&S.view==='check')downloadPdf();return}
+ const d=e.target.closest('[data-del]');if(d){const id=d.dataset.del;if(libMode==='shared'&&DB){DB.collection('reports').doc(id).delete().catch(()=>{})}else{LIB=LIB.filter(r=>r.id!==id);saveLocal();renderLib()}return}
+ if(e.target.id==='golib')showView('lib')});
+$('role').addEventListener('change',e=>{S.role=e.target.value;dirty();if(S.step>=1&&validate().n)go(0);else if(S.step===0)stopsUI();else steps()});
+$('tCheck').addEventListener('click',()=>showView('check'));
+$('tLib').addEventListener('click',()=>showView('lib'));
+$('lq').addEventListener('input',renderLib);
+$('save').addEventListener('click',saveReport);
+$('pdf').addEventListener('click',downloadPdf);
+$('pdf2').addEventListener('click',()=>{go(3);downloadPdf()});
+$('copy').addEventListener('click',async()=>{if(!C)return;const t=`FOR REFERENCE USE ONLY\nProduct Life Compliance ${$('paper').dataset.id}\nProduct: ${S.ref}\nParameter: ${PP().n}\nSpecification: ${S.lo} to ${S.hi} ${U()}${MK()&&S.mk!=null?`, MKT ≤ ${S.mk} °C`:''}\nResult: ${VT[C.verdict]}\nMean ${fv(C.ov.mean)}, std. dev. ${fsd(C.ov.sd)}${MK()?`, MKT ${fv(C.mkt)}`:''}, ${f1(C.pin)}% in range, ${C.exc.length} excursion(s)\n`+C.units.map(u=>`${u.i+1}. ${u.label}: ${fdt(u.a)} to ${fdt(u.b)}, mean ${fv(u.mean)}, ${fn(u.min)} to ${fv(u.max)}, ${f1(u.pin)}% in range`).join('\n');
+ try{await navigator.clipboard.writeText(t);$('savedmsg').innerHTML='<div class="saved">Summary copied.</div>'}catch(err){$('savedmsg').innerHTML='<div class="saved">Copy is blocked here; select the report text instead.</div>'}});
+$('restart').addEventListener('click',()=>{S.ref='';S.desc='';S.sel={loc:{},prof:{}};S.q='';S.only=false;$('q').value='';dirty();fill0();go(0)});
+stopsUI();renderLib();
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,q=c;while(q=q.previousElementSibling)i+=q.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document.body,{childList:true,subtree:true})</script>
+</body>
+</html>
